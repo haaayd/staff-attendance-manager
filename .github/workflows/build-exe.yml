@@ -1,0 +1,25 @@
+# Builds the Windows .exe on GitHub's Windows machines by running create_exe.bat.
+# Trigger it from the Actions tab ("Run workflow"); download the result under "Artifacts".
+name: Build Windows exe
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["**.py", "create_exe.bat", "requirements.txt"]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run create_exe.bat
+        shell: cmd
+        run: create_exe.bat nopause
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StaffAttendance-exe
+          path: exe/StaffAttendance.exe
