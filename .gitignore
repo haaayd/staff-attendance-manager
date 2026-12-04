@@ -6,3 +6,6 @@ dist/
 *.spec
 attendance.db
 .DS_Store
+
+# Keep the example build in the repo (assignment requirement)
+!exe/StaffAttendance.exe
