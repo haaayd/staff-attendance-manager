@@ -65,3 +65,33 @@ Logged actions: `DATABASE_CREATED`, `CREATE_REQUEST`, `RECORD_CALLOUT`, `UPDATE_
 | `exe/StaffAttendance.exe` | Example build |
 | `AI_USAGE.md` | How AI was used and what was difficult |
 | `.github/workflows/build-exe.yml` | Optional: builds the .exe on GitHub's Windows machines |
+
+## AI USAGE 
+
+
+## Tools used
+- **Claude Code**
+
+## How I used AI
+1 . **Picking the tech.** It recommended Tkinter and sqlite3 because both come with
+   Python, so PyInstaller has fewer dependencies to bundle and the .exe build is
+   more reliable.
+2. **Generating code.** Claude wrote the first versions of `database.py` (schema, seed
+   data, queries, activity logging), `app.py` (the four-tab interface),
+   `create_exe.bat` and the README.
+3. **Design decisions I made / changed:** [e.g. which absence types we actually use,
+   the minimum-staffing threshold of 15, whether callouts need approval, ...]
+4. **Testing / debugging:** [what you tested, what broke, and how you fixed it,
+   with or without AI]
+
+## Difficulties encountered
+
+- **Building a Windows .exe from a Mac.** I develop on macOS, but PyInstaller
+  can't cross-compile, so the .exe has to be built on Windows.
+
+- **Where the database is saved inside the .exe.** A one-file PyInstaller app
+  unpacks to a temporary folder that is deleted on exit, so a database stored "next
+  to the script" would be lost. `database.app_dir()` checks `sys.frozen` and saves
+  `attendance.db` next to the .exe instead.
+
+
