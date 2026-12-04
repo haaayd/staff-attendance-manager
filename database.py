@@ -171,8 +171,8 @@ def init_db(seed=True):
                 [(f, l, p, hire) for f, l, p in SEED_EMPLOYEES],
             )
             log_action(conn, "DATABASE_CREATED",
-                       f"Seeded {len(SEED_EMPLOYEES)} employees and "
-                       f"{len(SEED_ABSENCE_TYPES)} absence types")
+                    f"Seeded {len(SEED_EMPLOYEES)} employees and "
+                    f"{len(SEED_ABSENCE_TYPES)} absence types")
     if first_run and seed:
         _seed_sample_requests()
 
@@ -223,7 +223,7 @@ def add_employee(first_name, last_name, position=""):
         )
         emp_id = cur.lastrowid
         log_action(conn, "ADD_EMPLOYEE", f"Added {first_name} {last_name} ({position})",
-                   employee_id=emp_id)
+                employee_id=emp_id)
         return emp_id
 
 
@@ -231,10 +231,10 @@ def set_employee_active(employee_id, active):
     with connect() as conn:
         name = _employee_name(conn, employee_id)
         conn.execute("UPDATE employees SET active = ? WHERE employee_id = ?",
-                     (1 if active else 0, employee_id))
+                    (1 if active else 0, employee_id))
         log_action(conn, "ACTIVATE_EMPLOYEE" if active else "DEACTIVATE_EMPLOYEE",
-                   f"{name} marked {'active' if active else 'inactive'}",
-                   employee_id=employee_id)
+                f"{name} marked {'active' if active else 'inactive'}",
+                employee_id=employee_id)
 
 
 # --------------------------------------------------------------------------
@@ -253,10 +253,10 @@ def find_overlaps(employee_id, start, end, exclude_id=None):
     with connect() as conn:
         return conn.execute(
             """SELECT t.*, a.name AS type_name FROM time_off t
-               JOIN absence_types a ON a.absence_type_id = t.absence_type_id
-               WHERE t.employee_id = ? AND t.status IN ('Pending', 'Approved')
-                 AND t.start_date <= ? AND t.end_date >= ?
-                 AND t.time_off_id != ?""",
+            JOIN absence_types a ON a.absence_type_id = t.absence_type_id
+            WHERE t.employee_id = ? AND t.status IN ('Pending', 'Approved')
+                AND t.start_date <= ? AND t.end_date >= ?
+                AND t.time_off_id != ?""",
             (employee_id, end, start, exclude_id or -1),
         ).fetchall()
 
@@ -272,15 +272,15 @@ def create_request(employee_id, absence_type_id, start, end, notes=""):
         ts = now_ts()
         cur = conn.execute(
             """INSERT INTO time_off (employee_id, absence_type_id, start_date, end_date,
-                                     status, notes, created_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                                    status, notes, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)""",
             (employee_id, absence_type_id, start, end, status, notes.strip(), ts),
         )
         rid = cur.lastrowid
         action = "CREATE_REQUEST" if atype["requires_approval"] else "RECORD_CALLOUT"
         log_action(conn, action,
-                   f"{name}: {atype['name']} {start} to {end} (status {status})",
-                   time_off_id=rid, employee_id=employee_id)
+                f"{name}: {atype['name']} {start} to {end} (status {status})",
+                time_off_id=rid, employee_id=employee_id)
         return rid
 
 
@@ -290,7 +290,7 @@ def update_request(time_off_id, employee_id, absence_type_id, start, end, notes=
     start, end = _validate_dates(start, end)
     with connect() as conn:
         old = conn.execute("SELECT * FROM time_off WHERE time_off_id = ?",
-                           (time_off_id,)).fetchone()
+                        (time_off_id,)).fetchone()
         if old is None:
             raise ValueError("Request not found.")
         name = _employee_name(conn, employee_id)
@@ -298,15 +298,15 @@ def update_request(time_off_id, employee_id, absence_type_id, start, end, notes=
         status = "Pending" if atype["requires_approval"] else "Approved"
         conn.execute(
             """UPDATE time_off SET employee_id = ?, absence_type_id = ?, start_date = ?,
-                   end_date = ?, notes = ?, status = ?, updated_at = ?
-               WHERE time_off_id = ?""",
+                end_date = ?, notes = ?, status = ?, updated_at = ?
+            WHERE time_off_id = ?""",
             (employee_id, absence_type_id, start, end, notes.strip(), status, now_ts(),
-             time_off_id),
+            time_off_id),
         )
         log_action(conn, "UPDATE_REQUEST",
-                   f"{name}: was {old['start_date']} to {old['end_date']} "
-                   f"({old['status']}), now {atype['name']} {start} to {end} ({status})",
-                   time_off_id=time_off_id, employee_id=employee_id)
+                f"{name}: was {old['start_date']} to {old['end_date']} "
+                f"({old['status']}), now {atype['name']} {start} to {end} ({status})",
+                time_off_id=time_off_id, employee_id=employee_id)
 
 
 def set_status(time_off_id, status):
@@ -315,27 +315,27 @@ def set_status(time_off_id, status):
         raise ValueError(f"Unknown status {status}")
     with connect() as conn:
         row = conn.execute("SELECT * FROM time_off WHERE time_off_id = ?",
-                           (time_off_id,)).fetchone()
+                        (time_off_id,)).fetchone()
         if row is None:
             raise ValueError("Request not found.")
         name = _employee_name(conn, row["employee_id"])
         conn.execute("UPDATE time_off SET status = ?, updated_at = ? WHERE time_off_id = ?",
-                     (status, now_ts(), time_off_id))
+                    (status, now_ts(), time_off_id))
         action = {"Approved": "APPROVE_REQUEST", "Denied": "DENY_REQUEST"}.get(
             status, "RESET_REQUEST")
         log_action(conn, action,
-                   f"{name}: {row['start_date']} to {row['end_date']} "
-                   f"{row['status']} -> {status}",
-                   time_off_id=time_off_id, employee_id=row["employee_id"])
+                f"{name}: {row['start_date']} to {row['end_date']} "
+                f"{row['status']} -> {status}",
+                time_off_id=time_off_id, employee_id=row["employee_id"])
 
 
 def list_time_off(status=None):
     sql = """SELECT t.*, e.first_name || ' ' || e.last_name AS employee,
                     a.name AS type_name,
                     CAST(julianday(t.end_date) - julianday(t.start_date) + 1 AS INTEGER) AS days
-             FROM time_off t
-             JOIN employees e ON e.employee_id = t.employee_id
-             JOIN absence_types a ON a.absence_type_id = t.absence_type_id"""
+            FROM time_off t
+            JOIN employees e ON e.employee_id = t.employee_id
+            JOIN absence_types a ON a.absence_type_id = t.absence_type_id"""
     params = ()
     if status and status != "All":
         sql += " WHERE t.status = ?"
@@ -355,13 +355,13 @@ def staffing_for_date(day):
         total = conn.execute("SELECT COUNT(*) FROM employees WHERE active = 1").fetchone()[0]
         rows = conn.execute(
             """SELECT t.*, e.first_name || ' ' || e.last_name AS employee,
-                      a.name AS type_name
-               FROM time_off t
-               JOIN employees e ON e.employee_id = t.employee_id
-               JOIN absence_types a ON a.absence_type_id = t.absence_type_id
-               WHERE e.active = 1 AND t.status IN ('Approved', 'Pending')
-                 AND t.start_date <= ? AND t.end_date >= ?
-               ORDER BY t.status, employee""",
+            a.name AS type_name
+            FROM time_off t
+            JOIN employees e ON e.employee_id = t.employee_id
+            JOIN absence_types a ON a.absence_type_id = t.absence_type_id
+            WHERE e.active = 1 AND t.status IN ('Approved', 'Pending')
+            AND t.start_date <= ? AND t.end_date >= ?
+            ORDER BY t.status, employee""",
             (day, day),
         ).fetchall()
     approved = [r for r in rows if r["status"] == "Approved"]
@@ -388,8 +388,8 @@ def get_log(limit=500):
     with connect() as conn:
         return conn.execute(
             """SELECT l.*, COALESCE(e.first_name || ' ' || e.last_name, '') AS employee
-               FROM activity_log l
-               LEFT JOIN employees e ON e.employee_id = l.employee_id
-               ORDER BY l.log_id DESC LIMIT ?""",
+            FROM activity_log l
+            LEFT JOIN employees e ON e.employee_id = l.employee_id
+            ORDER BY l.log_id DESC LIMIT ?""",
             (limit,),
         ).fetchall()
